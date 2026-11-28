@@ -1,0 +1,9 @@
+Title: Campus Lost-and-Found Tracker
+Problem: Students struggle to report and recover lost items.
+Plan: Build a web app with item listing, search, category filters, claim workflow and admin moderation.
+Technology: Python, SQLite, Streamlit and basic image uploads.
+Timeline: 10 weeks; team of 3.
+Budget: Hosting INR 0, domain INR 1000, poster/demo materials INR 1000; total INR 2000.
+Risks: Inappropriate listing and personal information exposure; mitigate by moderation, limited contact details and a retention policy.
+Testing: Unit tests for filtering and claim states, user walkthrough and basic security review.
+Deliverables: Working demo, code repository, test report and user guide.

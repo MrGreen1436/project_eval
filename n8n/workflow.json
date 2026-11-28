@@ -1,0 +1,257 @@
+{
+  "name": "ProjectEval - Proposal Submission and Mentor Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "proposal-submission",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Student Proposal Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/evaluate",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify({user_id: $json.body.user_id, title: $json.body.title, proposal_text: $json.body.proposal_text}) }}",
+        "options": {}
+      },
+      "id": "2",
+      "name": "Run ProjectEval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "3",
+      "name": "Return Evaluation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mentor-approved",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Mentor Decision Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/approval",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify({evaluation_id: $json.body.evaluation_id, decision: $json.body.decision, mentor: $json.body.mentor, notes: $json.body.notes}) }}",
+        "options": {}
+      },
+      "id": "5",
+      "name": "Record Mentor Decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "approved",
+              "leftValue": "={{ $('Mentor Decision Webhook').item.json.body.decision }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "projecteval@example.com",
+        "toEmail": "={{ $('Mentor Decision Webhook').item.json.body.email }}",
+        "subject": "Project proposal evaluation approved",
+        "emailFormat": "text",
+        "text": "={{ 'The mentor approved the project proposal evaluation.\\nEvaluation ID: ' + $('Mentor Decision Webhook').item.json.body.evaluation_id + '\\nMentor: ' + $('Mentor Decision Webhook').item.json.body.mentor + '\\nNotes: ' + $('Mentor Decision Webhook').item.json.body.notes }}",
+        "options": {}
+      },
+      "id": "7",
+      "name": "Send Approved Evaluation Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        920,
+        440
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CONFIGURE_IN_N8N",
+          "name": "Configure SMTP credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({recorded: true, decision: 'approved', email_attempted: true, api_result: $json}) }}",
+        "options": {}
+      },
+      "id": "8",
+      "name": "Approved Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1160,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({recorded: true, decision: 'rejected', email_sent: false, api_result: $json}) }}",
+        "options": {}
+      },
+      "id": "9",
+      "name": "Rejected Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        640
+      ]
+    }
+  ],
+  "connections": {
+    "Student Proposal Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run ProjectEval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run ProjectEval": {
+      "main": [
+        [
+          {
+            "node": "Return Evaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mentor Decision Webhook": {
+      "main": [
+        [
+          {
+            "node": "Record Mentor Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Mentor Decision": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Approved Evaluation Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approved Evaluation Email": {
+      "main": [
+        [
+          {
+            "node": "Approved Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "projecteval-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

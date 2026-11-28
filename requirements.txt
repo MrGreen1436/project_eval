@@ -1,0 +1,12 @@
+streamlit>=1.40,<2
+crewai>=0.100
+langgraph>=0.2.60
+fastapi>=0.115
+uvicorn[standard]>=0.30
+requests>=2.32
+python-dotenv>=1.0
+pypdf>=5.0
+scikit-learn>=1.5
+numpy>=1.26
+google-genai>=1.0
+psycopg2-binary>=2.9
