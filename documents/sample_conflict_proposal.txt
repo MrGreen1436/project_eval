@@ -1,0 +1,6 @@
+Title: Autonomous Campus Drone Delivery Fleet
+Problem: Students want faster snack delivery across campus buildings.
+Plan: Deploy 4 commercial delivery drones with custom LiDAR, 5G modems, and an automated flight-control server without campus aviation clearance.
+Technology: Custom proprietary drone SDK, paid commercial cloud GPU cluster, and unverified computer vision weights.
+Budget: Drones INR 80,000, cloud GPUs INR 12,000, sensors INR 15,000; total INR 107,000.
+Deliverables: Live drone flights over populated student walkways.

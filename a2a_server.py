@@ -22,15 +22,39 @@ class JsonRpc(BaseModel):
     params:dict={}
     id:str|int|None=None
 
-def gemini_review(proposal,evidence):
+def gemini_review(proposal, evidence, prior_reviews=None):
     if not settings.gemini_api_key:
         raise RuntimeError("Gemini API key is not configured for A2A specialist.")
     client=genai.Client(api_key=settings.gemini_api_key)
-    prompt=f"""You are the Technical Reviewer specialist for a student project proposal. Evaluate technical feasibility, architecture, technology fit, testing strategy, risks, timeline and measurable deliverables. Ground policy claims in the retrieved evidence and cite filename + section. Explicitly distinguish missing information from violations. Return a concise markdown report with a verdict (technically plausible / needs improvement / constraint violation), a 0-5 technical score, strengths, concerns and evidence citations.
+    prior_block = ""
+    if prior_reviews:
+        prior_block = f"""
+PRIOR AGENT REVIEWS TO VERIFY:
+--- Proposal Analyst ---
+{prior_reviews.get('analyst', 'N/A')}
+
+--- Feasibility & Budget Reviewer ---
+{prior_reviews.get('budget', 'N/A')}
+"""
+    prompt=f"""You are the Review & Technical Feasibility Agent for a student project proposal.
+Your responsibilities:
+1. Check the Proposal Analyst and Feasibility/Budget Reviewer recommendations against the RETRIEVED EVIDENCE. Explicitly call out, correct, or escalate any claim that is unsupported or contradicts the evidence.
+2. Evaluate technical feasibility, architecture, technology fit, testing strategy, risks, timeline, and measurable deliverables.
+3. Ground every policy claim in the retrieved evidence and cite filename + section. Explicitly distinguish missing information from policy violations.
+4. Provide concrete **Revised Proposal Recommendations** (specific edits to scope, budget, timeline, team, risks, or testing) to resolve gaps/conflicts.
+Return a concise markdown report with:
+- Verdict (`technically plausible` / `needs improvement` / `constraint violation` / `escalation required`)
+- 0-5 technical score
+- Verification of prior agent claims (any corrections or escalations)
+- Strengths & concerns
+- Revised proposal recommendations
+- Evidence citations
+
 PROPOSAL:
 {proposal}
 RETRIEVED EVIDENCE:
-{evidence}"""
+{evidence}
+{prior_block}"""
     response=client.models.generate_content(model=settings.gemini_model,contents=prompt)
     return response.text or "Technical reviewer returned an empty response."
 
@@ -42,7 +66,7 @@ def rpc(req:JsonRpc):
         parts=req.params.get("message",{}).get("parts",[])
         text="\n".join(p.get("text","") for p in parts)
         data=json.loads(text)
-        report=gemini_review(data.get("proposal",""),data.get("evidence",""))
+        report=gemini_review(data.get("proposal",""),data.get("evidence",""),data.get("prior_reviews"))
         return {"jsonrpc":"2.0","id":req.id,"result":{"agent":"Technical Reviewer","status":"completed",
                 "message":{"role":"agent","parts":[{"type":"text","text":report}]}}}
     except Exception as exc:

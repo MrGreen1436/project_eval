@@ -146,6 +146,9 @@ def render_evaluation(p):
     c.metric("Agent agreement", ev.get("agreement","Review required"))
     st.markdown("#### Combined evaluation")
     st.markdown(ev.get("combined_review",""))
+    if ev.get("revised_proposal"):
+        with st.expander("Revised proposal recommendations", expanded=True):
+            st.markdown(ev.get("revised_proposal", ""))
     st.markdown("#### Individual agent reviews")
     for label, key in [("Proposal Analyst","analyst"),("Budget Reviewer","budget"),("Technical Reviewer (A2A)","technical")]:
         with st.expander(label, expanded=(key=="analyst")):
