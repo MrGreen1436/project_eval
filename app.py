@@ -1,3 +1,5 @@
+import subprocess, sys, time
+import requests
 import streamlit as st
 from pathlib import Path
 from pypdf import PdfReader
@@ -9,6 +11,27 @@ from config import settings
 st.set_page_config(page_title="ProjectEval | Student Project Proposal Evaluator", page_icon="🎓", layout="wide")
 init_db()
 ensure_admin()
+
+@st.cache_resource
+def _ensure_a2a_server():
+    """Start the separate-process A2A server if not already running (e.g. on Streamlit Cloud)."""
+    health_url = f"{settings.a2a_url.rstrip('/')}/health"
+    try:
+        if requests.get(health_url, timeout=1.5).ok:
+            return True
+    except Exception:
+        pass
+    subprocess.Popen([sys.executable, "a2a_server.py"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(10):
+        time.sleep(0.5)
+        try:
+            if requests.get(health_url, timeout=1).ok:
+                return True
+        except Exception:
+            pass
+    return False
+
+_ensure_a2a_server()
 
 def inject_style():
     st.markdown("""
