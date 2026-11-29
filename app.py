@@ -110,6 +110,7 @@ with st.sidebar:
         st.rerun()
     st.divider()
     st.caption("Gemini API: " + ("configured" if settings.gemini_api_key else "not configured"))
+    st.caption("Database: " + ("Supabase Postgres" if settings.database_url else "Local SQLite"))
     st.caption("A2A specialist: " + settings.a2a_url)
 
 def status_badge(status):

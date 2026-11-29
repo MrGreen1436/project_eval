@@ -15,7 +15,10 @@ except ImportError:
 class _PgConnection:
     """Thin wrapper around psycopg2 connection to match sqlite3's ? placeholder and execute() API."""
     def __init__(self, dsn: str):
-        self._con = psycopg2.connect(dsn)
+        kwargs = {"connect_timeout": 10}
+        if "sslmode=" not in dsn:
+            kwargs["sslmode"] = "require"
+        self._con = psycopg2.connect(dsn, **kwargs)
 
     def execute(self, sql: str, params=()):
         cur = self._con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
