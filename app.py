@@ -1,4 +1,4 @@
-import subprocess, sys, time
+import os, subprocess, sys, time
 import requests
 import streamlit as st
 from pathlib import Path
@@ -21,7 +21,14 @@ def _ensure_a2a_server():
             return True
     except Exception:
         pass
-    subprocess.Popen([sys.executable, "a2a_server.py"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    env = os.environ.copy()
+    if settings.gemini_api_key:
+        env["GEMINI_API_KEY"] = settings.gemini_api_key
+    if settings.gemini_model:
+        env["GEMINI_MODEL"] = settings.gemini_model
+    if settings.database_url:
+        env["DATABASE_URL"] = settings.database_url
+    subprocess.Popen([sys.executable, "a2a_server.py"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(10):
         time.sleep(0.5)
         try:
