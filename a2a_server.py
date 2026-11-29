@@ -55,8 +55,17 @@ PROPOSAL:
 RETRIEVED EVIDENCE:
 {evidence}
 {prior_block}"""
-    response=client.models.generate_content(model=settings.gemini_model,contents=prompt)
-    return response.text or "Technical reviewer returned an empty response."
+    last_exc = None
+    for model_name in dict.fromkeys([settings.gemini_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]):
+        try:
+            response = client.models.generate_content(model=model_name, contents=prompt)
+            return response.text or "Technical reviewer returned an empty response."
+        except Exception as exc:
+            last_exc = exc
+            if "404" in str(exc) or "not found" in str(exc).lower() or "no longer" in str(exc).lower():
+                continue
+            raise
+    raise last_exc
 
 @app.post("/rpc")
 def rpc(req:JsonRpc):

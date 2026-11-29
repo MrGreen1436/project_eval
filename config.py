@@ -25,10 +25,26 @@ if not _db_url and _db_path.startswith(("postgres://", "postgresql://")):
     _db_path = "data/projecteval.db"
 
 
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+RETIRED_GEMINI_MODELS = {
+    "gemini-1.5-flash",
+    "gemini-1.5-pro",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-exp",
+    "gemini-2.0-flash-lite",
+    "gemini-2.5-flash",
+}
+
+_model = _get_config("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+if _model in RETIRED_GEMINI_MODELS:
+    _model = DEFAULT_GEMINI_MODEL
+    os.environ["GEMINI_MODEL"] = _model
+
+
 @dataclass(frozen=True)
 class Settings:
     gemini_api_key: str = _get_config("GEMINI_API_KEY", "")
-    gemini_model: str = _get_config("GEMINI_MODEL", "gemini-2.0-flash")
+    gemini_model: str = _model
     a2a_url: str = _get_config("A2A_URL", "http://127.0.0.1:8765")
     api_url: str = _get_config("API_URL", "http://127.0.0.1:8000")
     n8n_submission_webhook: str = _get_config("N8N_SUBMISSION_WEBHOOK", "http://localhost:5678/webhook/proposal-submission")

@@ -40,7 +40,7 @@ Run automated verification tests:
 ## Configuration (`.env`)
 Copy `.env.example` to `.env` (never commit `.env` or API keys):
 - `GEMINI_API_KEY` — Google AI Studio Gemini API key.
-- `GEMINI_MODEL` — Default `gemini-2.0-flash`.
+- `GEMINI_MODEL` — Default `gemini-3.8-flash` (current free-tier Gemini model).
 - `DATABASE_URL` — Optional Supabase Postgres connection URI (`?sslmode=require`) for persistent cloud storage; falls back to local SQLite (`DATABASE_PATH=data/projecteval.db`) when unset.
 - `A2A_URL` — Default `http://127.0.0.1:8765`.
 - `API_URL` — Default `http://127.0.0.1:8000`.
